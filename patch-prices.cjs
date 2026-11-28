@@ -37,3 +37,30 @@ for (const file of ["index.html","src/index.css","src/App.tsx"]) {
   fs.writeFileSync(file,source);
  }
  }
+
+ // Optimize local raster assets without changing import paths or layout.
+ {
+ const path=require("path");
+ const cp=require("child_process");
+ const sharp=require("sharp");
+ const jobs=[];
+ function walk(dir){if(!fs.existsSync(dir))return;for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+ const name=path.join(dir,entry.name);
+ if(entry.isDirectory())walk(name);
+ else if(/\.(jpe?g|png)$/i.test(name))jobs.push(name);
+ }}
+ walk("src");walk("public");
+ (async()=>{
+ let before=0,after=0;
+ for(const file of jobs){
+ const original=fs.readFileSync(file);before+=original.length;
+ const avatar=/avatar/i.test(path.basename(file));
+ const max=avatar?160:1000;
+ const processor=sharp(original).rotate().resize({width:max,height:max,fit:"inside",withoutEnlargement:true});
+ const output=await (/\.png$/i.test(file)?processor.png({compressionLevel:9,palette:true,quality:90}):processor.jpeg({quality:83,mozjpeg:true})).toBuffer();
+ if(output.length<original.length)fs.writeFileSync(file,output);
+ after+=Math.min(output.length,original.length);
+ }
+ console.log("Image optimization:",jobs.length,"files,",before,"->",after,"bytes");
+ })().catch(e=>{console.error(e);process.exitCode=1;});
+ }
