@@ -6,3 +6,34 @@ for (const file of ["index.html","src/index.css","src/App.tsx"]) {
   if (!after.includes("x5t1oyh5pe")) throw Error("Missing Wistia video in "+file);
   fs.writeFileSync(file,after);
 }
+
+ // Stabilize the video viewport before and after custom-element registration.
+ {
+ const file="src/components/WistiaVideoPlayer.tsx";
+ let source=fs.readFileSync(file,"utf8");
+ const old='<div className="w-full rounded-2xl overflow-hidden bg-[#0A0A0A] border-2 border-[#0A0A0A] shadow-xl">';
+ if(!source.includes(old)) throw Error("Wistia container not found");
+ source=source.replace(old,'<div className="w-full rounded-2xl overflow-hidden bg-[#0A0A0A] border-2 border-[#0A0A0A] shadow-xl"><div className="run-video-frame" style={{ aspectRatio: aspect }}>');
+ source=source.replace('<wistia-player media-id={mediaId} aspect={aspect} />','<wistia-player media-id={mediaId} aspect={aspect} /></div>');
+ fs.writeFileSync(file,source);
+ fs.appendFileSync("src/index.css",`
+ /* Keep the exact video geometry while Wistia loads. */
+ .run-video-frame { position: relative; width: 100%; overflow: hidden; }
+ .run-video-frame > wistia-player { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0 !important; box-sizing: border-box; }
+ .run-video-frame > wistia-player:not(:defined) { padding-top: 0 !important; }
+ `);
+ // Avoid late font swaps that reflow the headline on slow connections.
+ const html="index.html";
+ let markup=fs.readFileSync(html,"utf8");
+ markup=markup.replace("&display=swap","&display=optional");
+ markup=markup.replace('<script src="https://fast.wistia.com/player.js" async>', '<link rel="preconnect" href="https://fast.wistia.com" /><script src="https://fast.wistia.com/player.js" async>');
+ fs.writeFileSync(html,markup);
+ // Existing image containers reserve their aspect ratio; preserve that and decode lazily.
+ for(const file of ["src/components/SneakerImage.tsx","src/components/WhatsAppPrint.tsx"]){
+  let source=fs.readFileSync(file,"utf8");
+  source=source.replaceAll('loading="lazy"','loading="lazy" decoding="async"');
+  if(file.endsWith("SneakerImage.tsx")) source=source.replace('loading="lazy" decoding="async"','width={800} height={800} loading="lazy" decoding="async"');
+  if(file.endsWith("WhatsAppPrint.tsx")) source=source.replace('src={item.avatar}','src={item.avatar} width={36} height={36} loading="lazy" decoding="async"');
+  fs.writeFileSync(file,source);
+ }
+ }
