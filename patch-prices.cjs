@@ -2,8 +2,8 @@ const fs=require("fs");const p="src/components/SneakerImage.tsx";let s=fs.readFi
 // Replace Wistia video, loader and placeholder together.
 for (const file of ["index.html","src/index.css","src/App.tsx"]) {
   const before=fs.readFileSync(file,"utf8");
-  const after=before.replaceAll("xnjwl3n805","x5t1oyh5pe");
-  if (!after.includes("x5t1oyh5pe")) throw Error("Missing Wistia video in "+file);
+  const after=before.replaceAll("x5t1oyh5pe","xnjwl3n805");
+  if (!after.includes("xnjwl3n805")) throw Error("Missing Wistia video in "+file);
   fs.writeFileSync(file,after);
 }
 
