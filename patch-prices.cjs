@@ -65,17 +65,6 @@ for (const file of ["index.html","src/index.css","src/App.tsx"]) {
  })().catch(e=>{console.error(e);process.exitCode=1;});
  }
 
-// Load video only after a visitor chooses to play it.
-{
- const html='index.html'; let markup=fs.readFileSync(html,'utf8');
- markup=markup.replace(/<script\b[^>]*src=["']https:\/\/fast\.wistia\.com\/(?:player\.js|embed\/[^"']+\.js)["'][^>]*>\s*<\/script>/gi,'');
- markup=markup.replace(/<link\b[^>]*href=["']https:\/\/fast\.wistia\.com["'][^>]*>/gi,'');
- if(/<script\b[^>]*src=["'][^"']*wistia/i.test(markup)) throw Error('Unexpected eager Wistia script');
- fs.writeFileSync(html,markup);
- fs.writeFileSync('src/components/WistiaVideoPlayer.tsx',"import { useState } from 'react';\n\ninterface WistiaVideoPlayerProps { mediaId?: string; aspect?: string; }\n\nexport function WistiaVideoPlayer({mediaId = 'x5t1oyh5pe', aspect = '0.5625'}: WistiaVideoPlayerProps) {\n  const [started, setStarted] = useState(false);\n  return (\n    <div className=\"max-w-[290px] sm:max-w-[330px] mx-auto mb-6\">\n      <div className=\"w-full rounded-2xl overflow-hidden bg-[#0A0A0A] border-2 border-[#0A0A0A] shadow-xl\">\n        <div className=\"relative w-full overflow-hidden\" style={{aspectRatio: aspect}}>\n          {started ? (\n            <iframe title=\"Vídeo de apresentação Run Secreto\"\n              src={'https://fast.wistia.net/embed/iframe/' + encodeURIComponent(mediaId) + '?autoPlay=true&videoFoam=false&playerColor=00C853'}\n              allow=\"autoplay; fullscreen; encrypted-media; picture-in-picture\" allowFullScreen\n              className=\"absolute inset-0 w-full h-full border-0\" />\n          ) : (\n            <button type=\"button\" aria-label=\"Assistir ao vídeo de apresentação\" onClick={() => setStarted(true)}\n              className=\"absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-[#0A0A0A] cursor-pointer text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white\">\n              <span className=\"flex items-center justify-center rounded-lg bg-[#00C853] w-24 h-16 shadow-lg\">\n                <svg width=\"32\" height=\"32\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><path d=\"M10 5L27 16 10 27Z\" fill=\"#0A0A0A\"/></svg>\n              </span>\n              <span className=\"text-sm font-bold mt-3\">Toque para assistir</span>\n            </button>\n          )}\n        </div>\n      </div>\n    </div>\n  );\n}\n");
- console.log('Wistia click-to-load enabled; video scripts removed from initial HTML');
-}
-
 // Install TikTok base pixel once, preserving existing Meta tracking.
 {
  const html="index.html"; let markup=fs.readFileSync(html,"utf8");
